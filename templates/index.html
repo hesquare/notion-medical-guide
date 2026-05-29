@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>医疗指南</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                   "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: #f5f6fa;
+      color: #1a1a2e;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #fff;
+      border-bottom: 1px solid #e8ecf0;
+      padding: 20px 40px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header .icon {
+      font-size: 28px;
+    }
+
+    header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #1a1a2e;
+    }
+
+    header .count {
+      margin-left: auto;
+      font-size: 13px;
+      color: #8a94a6;
+      background: #f0f2f5;
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+
+    .search-bar {
+      padding: 24px 40px 0;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .search-bar input {
+      width: 100%;
+      padding: 10px 16px;
+      border: 1px solid #dde1e7;
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+      background: #fff;
+      color: #1a1a2e;
+      transition: border-color .2s;
+    }
+
+    .search-bar input:focus {
+      border-color: #4a6cf7;
+    }
+
+    main {
+      max-width: 900px;
+      margin: 24px auto;
+      padding: 0 40px 60px;
+    }
+
+    .error-box {
+      background: #fff3f3;
+      border: 1px solid #f5c6c6;
+      border-radius: 8px;
+      padding: 16px 20px;
+      color: #c0392b;
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 80px 0;
+      color: #8a94a6;
+      font-size: 15px;
+    }
+
+    .card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid #e8ecf0;
+      border-radius: 10px;
+      padding: 20px 24px;
+      transition: box-shadow .2s, border-color .2s;
+    }
+
+    .card:hover {
+      box-shadow: 0 4px 16px rgba(74, 108, 247, .1);
+      border-color: #c5d0f8;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1a1a2e;
+      line-height: 1.4;
+    }
+
+    .card-summary {
+      margin-top: 8px;
+      font-size: 14px;
+      color: #5a6478;
+      line-height: 1.7;
+    }
+
+    .card-footer {
+      margin-top: 14px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 6px;
+      text-decoration: none;
+      transition: background .15s;
+    }
+
+    .btn-download {
+      background: #27ae60;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-download:hover:not(:disabled) {
+      background: #219a52;
+    }
+
+    .btn-download:disabled {
+      cursor: default;
+      opacity: .85;
+    }
+
+    .btn-download.state-success {
+      background: #2980b9;
+    }
+
+    .btn-download.state-error {
+      background: #c0392b;
+    }
+
+    .btn-webpage {
+      background: #e67e22;
+      color: #fff;
+    }
+
+    .btn-webpage:hover {
+      background: #d35400;
+    }
+
+    .btn-notion {
+      background: #f0f2f5;
+      color: #5a6478;
+    }
+
+    .btn-notion:hover {
+      background: #e4e7ed;
+    }
+
+    .no-link {
+      font-size: 13px;
+      color: #b0b8c4;
+    }
+
+    @media (max-width: 600px) {
+      header, .search-bar, main { padding-left: 16px; padding-right: 16px; }
+      header h1 { font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="icon">🏥</span>
+  <h1>医疗指南</h1>
+  {% if not error %}
+  <span class="count">共 {{ pages|length }} 条</span>
+  {% endif %}
+</header>
+
+<div class="search-bar">
+  <input type="text" id="searchInput" placeholder="搜索标题或摘要…" oninput="filterCards()" />
+</div>
+
+<main>
+  {% if error %}
+  <div class="error-box">
+    <strong>加载失败：</strong> {{ error }}
+  </div>
+  {% endif %}
+
+  {% if pages %}
+  <div class="card-list" id="cardList">
+    {% for page in pages %}
+    <div class="card" data-title="{{ page.title|lower }}" data-summary="{{ page.summary|lower }}">
+      <div class="card-header">
+        <span class="card-title">{{ page.title }}</span>
+      </div>
+      {% if page.summary %}
+      <p class="card-summary">{{ page.summary }}</p>
+      {% endif %}
+      <div class="card-footer">
+        {% if page.link %}
+          {% if page.is_pdf %}
+          <button class="btn-link btn-download" data-pdf-url="{{ page.link }}" data-title="{{ page.title }}" onclick="sendToNas(this)">
+            📄 存入NAS
+          </button>
+          {% else %}
+          <a class="btn-link btn-webpage" href="{{ page.link }}" target="_blank" rel="noopener">
+            🌐 打开网页
+          </a>
+          {% endif %}
+        {% else %}
+        <span class="no-link">暂无外部链接</span>
+        {% endif %}
+        {% if page.page_url %}
+        <a class="btn-link btn-notion" href="{{ page.page_url }}" target="_blank" rel="noopener">
+          在 Notion 中查看
+        </a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% elif not error %}
+  <div class="empty">数据库中暂无数据</div>
+  {% endif %}
+</main>
+
+<script>
+  function filterCards() {
+    const q = document.getElementById("searchInput").value.toLowerCase();
+    document.querySelectorAll(".card").forEach(card => {
+      const match = card.dataset.title.includes(q) || card.dataset.summary.includes(q);
+      card.style.display = match ? "" : "none";
+    });
+  }
+
+  async function sendToNas(btn) {
+    const pdfUrl = btn.dataset.pdfUrl;
+    const title = btn.dataset.title;
+    console.log(title);
+    btn.disabled = true;
+    btn.textContent = "⏳ 处理中…";
+    try {
+      const res = await fetch("http://192.168.50.249:5678/webhook/pdf-process", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pdf_url: pdfUrl, title })
+      });
+      if (res.ok) {
+        btn.classList.add("state-success");
+        btn.textContent = "✅ 已存入NAS";
+      } else {
+        throw new Error(res.status);
+      }
+    } catch {
+      btn.classList.add("state-error");
+      btn.textContent = "❌ 存入失败";
+      btn.disabled = false;
+    }
+  }
+</script>
+
+</body>
+</html>
